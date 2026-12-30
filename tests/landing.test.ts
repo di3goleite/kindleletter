@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { storiesFor, totalMinutes } from "../src/lib/landing";
+import { landingCopy, storiesFor, totalMinutes } from "../src/lib/landing";
 
 describe("landing demo paper", () => {
   it("keeps a 15 minute paper shorter than a 45 minute paper", () => {
@@ -23,5 +23,18 @@ describe("landing demo paper", () => {
     const withoutSimon = storiesFor("ai", "en", 30, ["Hacker News", "Substack", "Stratechery", "Brazil Journal", "Your newsletters"]);
     expect(withoutSimon.every((story) => story.source !== "Simon Willison")).toBe(true);
     expect(withoutSimon.map((story) => story.id).join()).not.toBe(all.map((story) => story.id).join());
+  });
+
+  it("names Kindle, Kobo, and Xteink in both languages", () => {
+    for (const locale of ["en", "pt-BR"] as const) {
+      const copy = landingCopy[locale];
+      expect(copy.worksOn).toMatch(/Kindle/);
+      expect(copy.worksOn).toMatch(/Kobo/);
+      expect(copy.worksOn).toMatch(/Xteink/);
+      expect(copy.kindleBadge).toBe("Send to Kindle");
+      expect(copy.koboBadge).toBe("Google Drive / KEPUB");
+      expect(copy.xteinkBadge).toBe("CrossPoint OPDS");
+      expect(copy.deviceLabel.length).toBeGreaterThan(0);
+    }
   });
 });
