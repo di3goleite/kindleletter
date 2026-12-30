@@ -17,7 +17,7 @@ const figtree = Figtree({
 
 export const metadata: Metadata = {
   title: "Kindle Letter",
-  description: "A calm morning paper on your Kindle, picked for you.",
+  description: "A calm morning paper on your Kindle, Kobo, or Xteink, picked for you.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Kindle Letter" },
 };

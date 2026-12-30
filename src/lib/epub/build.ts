@@ -1,8 +1,9 @@
 import JSZip from "jszip";
 import QRCode from "qrcode";
-import { EPUB_CSS } from "./css";
+import { epubCss, imageSize } from "./css";
 import { toKindleImage } from "./images";
 import { readingMinutes } from "../pipeline/text";
+import type { LayoutPreset } from "../devices";
 
 export type EpubArticle = {
   id: string;
@@ -62,7 +63,9 @@ function slug(index: number): string {
   return `article-${String(index + 1).padStart(2, "0")}.xhtml`;
 }
 
-export async function buildEpub(edition: EpubEdition): Promise<Buffer> {
+export async function buildEpub(edition: EpubEdition, options?: { layout?: LayoutPreset }): Promise<Buffer> {
+  const layout = options?.layout ?? "standard";
+  const sizes = imageSize(layout);
   const zip = new JSZip();
   zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
   zip.file(
@@ -74,7 +77,7 @@ export async function buildEpub(edition: EpubEdition): Promise<Buffer> {
   </rootfiles>
 </container>`,
   );
-  zip.file("OEBPS/styles.css", EPUB_CSS);
+  zip.file("OEBPS/styles.css", epubCss(layout));
 
   const images: { id: string; href: string; mime: string }[] = [];
   const articleBodies: string[] = [];
@@ -83,7 +86,7 @@ export async function buildEpub(edition: EpubEdition): Promise<Buffer> {
     const article = edition.articles[i];
     let imageTag = "";
     if (article.imageUrl) {
-      const processed = await toKindleImage(article.imageUrl);
+      const processed = await toKindleImage(article.imageUrl, sizes);
       if (processed) {
         const href = `images/img-${i + 1}.jpg`;
         zip.file(`OEBPS/${href}`, processed.bytes);
@@ -91,7 +94,7 @@ export async function buildEpub(edition: EpubEdition): Promise<Buffer> {
         imageTag = `<p><img src="${href}" alt="${xmlEscape(article.title)}"/></p>`;
       }
     }
-    const qr = await QRCode.toBuffer(article.url, { type: "png", margin: 1, width: 180, color: { dark: "#000000", light: "#ffffff" } });
+    const qr = await QRCode.toBuffer(article.url, { type: "png", margin: 1, width: sizes.qr, color: { dark: "#000000", light: "#ffffff" } });
     const qrHref = `images/qr-${i + 1}.png`;
     zip.file(`OEBPS/${qrHref}`, qr);
     images.push({ id: `qr${i + 1}`, href: qrHref, mime: "image/png" });

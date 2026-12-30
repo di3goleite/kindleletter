@@ -17,6 +17,11 @@ export const users = pgTable("users", {
   timezone: text("timezone").notNull().default("America/Bahia"),
   kindleEmail: text("kindle_email"),
   kindleStore: text("kindle_store").notNull().default("com.br"),
+  deviceType: text("device_type").notNull().default("kindle"),
+  layoutPreset: text("layout_preset").notNull().default("standard"),
+  koboEmail: text("kobo_email"),
+  koboChannel: text("kobo_channel").notNull().default("email"),
+  opdsToken: text("opds_token"),
   onboardingStep: text("onboarding_step").notNull().default("interests"),
   onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   deliveryHour: integer("delivery_hour").notNull().default(6),
@@ -106,6 +111,7 @@ export const editions = pgTable("editions", {
   title: text("title").notNull(),
   status: text("status").notNull().default("ready"),
   epubKey: text("epub_key"),
+  layoutPreset: text("layout_preset").notNull().default("standard"),
   readingMinutes: integer("reading_minutes").notNull().default(0),
   previewHtml: text("preview_html"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -132,11 +138,40 @@ export const deliveries = pgTable("deliveries", {
   editionId: text("edition_id").notNull(),
   toAddress: text("to_address").notNull(),
   fromAddress: text("from_address").notNull(),
+  channel: text("channel").notNull().default("kindle_email"),
+  format: text("format").notNull().default("epub"),
   status: text("status").notNull().default("queued"),
   providerId: text("provider_id"),
   error: text("error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const deviceTargets = pgTable("device_targets", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  deviceType: text("device_type").notNull(),
+  label: text("label"),
+  email: text("email"),
+  channel: text("channel").notNull().default("email"),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const cloudAccounts = pgTable(
+  "cloud_accounts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    provider: text("provider").notNull(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    folderPath: text("folder_path"),
+    mock: boolean("mock").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("cloud_accounts_user_provider").on(table.userId, table.provider)],
+);
 
 export const feedbackEvents = pgTable("feedback_events", {
   id: text("id").primaryKey(),
@@ -198,3 +233,6 @@ export const weatherCache = pgTable("weather_cache", {
 });
 
 export type User = typeof users.$inferSelect;
+export type DeviceTarget = typeof deviceTargets.$inferSelect;
+export type CloudAccount = typeof cloudAccounts.$inferSelect;
+export type Edition = typeof editions.$inferSelect;

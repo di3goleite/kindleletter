@@ -43,6 +43,10 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!session || session.expiresAt.getTime() < Date.now()) return null;
   const [user] = await db.select().from(users).where(eq(users.id, session.userId));
   if (!user || user.deletedAt) return null;
+  if (!user.opdsToken) {
+    const { ensureOpdsToken } = await import("./targets");
+    await ensureOpdsToken(user);
+  }
   return user;
 }
 

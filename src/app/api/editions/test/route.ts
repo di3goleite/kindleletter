@@ -9,10 +9,8 @@ export async function POST() {
   try {
     const edition = await buildEditionForUser(user.id, { test: true });
     let mocked = env.emailMode === "console";
-    if (user.kindleEmail) {
-      const result = await deliverEdition(user.id, edition.editionId, "test");
-      mocked = result.mocked;
-    }
+    const result = await deliverEdition(user.id, edition.editionId, "test");
+    mocked = result.mocked;
     return Response.json({
       ok: true,
       editionId: edition.editionId,

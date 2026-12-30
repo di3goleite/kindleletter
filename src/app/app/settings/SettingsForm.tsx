@@ -1,36 +1,64 @@
 "use client";
 
 import { useState } from "react";
-import type { User } from "@/lib/db/schema";
+import type { DeviceTarget, User } from "@/lib/db/schema";
 import { TOPICS } from "@/lib/catalog";
 import { CopyButton } from "@/components/CopyButton";
+import { DeviceSetup, type DeviceSetupValue } from "@/components/device/DeviceSetup";
+import { defaultChannel, defaultLayout, isDeliveryChannel, isDeviceType, isLayoutPreset, type DeviceType } from "@/lib/devices";
 
 export function SettingsForm({
   user,
   sources,
   sender,
   inbound,
+  appUrl,
+  targets,
 }: {
   user: User;
   sources: { id: string; title: string; url: string }[];
   sender: string;
   inbound: string;
+  appUrl: string;
+  targets: DeviceTarget[];
 }) {
   const pt = user.locale === "pt-BR";
+  const initialDevice = isDeviceType(user.deviceType) ? user.deviceType : "kindle";
   const [topics, setTopics] = useState(user.topics ?? []);
   const [freeText, setFreeText] = useState(user.freeText ?? "");
-  const [kindle, setKindle] = useState(user.kindleEmail ?? "");
+  const [device, setDevice] = useState<DeviceSetupValue>({
+    deviceType: initialDevice,
+    kindle: user.kindleEmail ?? "",
+    store: user.kindleStore || "com.br",
+    koboEmail: user.koboEmail ?? "",
+    channel: isDeliveryChannel(user.koboChannel) ? user.koboChannel : defaultChannel(initialDevice),
+    layoutPreset: isLayoutPreset(user.layoutPreset) ? user.layoutPreset : defaultLayout(initialDevice),
+  });
   const [hour, setHour] = useState(user.deliveryHour);
   const [budget, setBudget] = useState(user.readingMinutes);
   const [sourceUrl, setSourceUrl] = useState("");
   const [savedUrl, setSavedUrl] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const [extraType, setExtraType] = useState<DeviceType>("kobo");
+  const [extraEmail, setExtraEmail] = useState("");
 
   async function save() {
     await fetch("/api/onboarding", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ topics, freeText, kindle, hour, budget, step: "done" }),
+      body: JSON.stringify({
+        topics,
+        freeText,
+        kindle: device.kindle,
+        store: device.store,
+        koboEmail: device.koboEmail,
+        deviceType: device.deviceType,
+        channel: device.channel,
+        layoutPreset: device.layoutPreset,
+        hour,
+        budget,
+        step: "done",
+      }),
     });
     setStatus(pt ? "Salvo." : "Saved.");
   }
@@ -53,11 +81,64 @@ export function SettingsForm({
         <input className="input mt-3" value={freeText} onChange={(e) => setFreeText(e.target.value)} />
       </section>
       <section className="card">
-        <h2 className="text-2xl">Kindle</h2>
-        <input className="input mt-3" value={kindle} onChange={(e) => setKindle(e.target.value)} />
-        <p className="mt-3 text-sm">{pt ? "Remetente pessoal" : "Personal sender"}</p>
-        <p className="font-mono text-sm break-all">{sender}</p>
-        <div className="mt-2"><CopyButton value={sender} label={pt ? "Copiar" : "Copy"} copied={pt ? "Copiado" : "Copied"} /></div>
+        <h2 className="text-2xl">{pt ? "Leitores" : "Readers"}</h2>
+        <p className="mt-2 text-sm text-[var(--ink-soft)]">{pt ? "Remetente pessoal" : "Personal sender"} · <span className="font-mono">{sender}</span></p>
+        <div className="mt-4">
+          <DeviceSetup
+            locale={user.locale === "pt-BR" ? "pt-BR" : "en"}
+            userId={user.id}
+            senderDomain="send.kindleletter.com"
+            opdsToken={user.opdsToken || ""}
+            appUrl={appUrl}
+            value={device}
+            onChange={setDevice}
+          />
+        </div>
+        {targets.length > 0 ? (
+          <ul className="mt-4 text-sm">
+            {targets.map((target) => (
+              <li key={target.id} className="flex items-center justify-between gap-2 py-1">
+                <span>{target.deviceType} · {target.channel}{target.email ? ` · ${target.email}` : ""}</span>
+                <button
+                  className="text-sm underline"
+                  type="button"
+                  onClick={async () => {
+                    await fetch("/api/devices", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: target.id }) });
+                    window.location.reload();
+                  }}
+                >
+                  {pt ? "Remover" : "Remove"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="mt-4 grid gap-2">
+          <p className="text-sm">{pt ? "Adicionar outro leitor" : "Add another reader"}</p>
+          <select className="input" value={extraType} onChange={(e) => setExtraType(e.target.value as DeviceType)}>
+            <option value="kindle">Kindle</option>
+            <option value="kobo">Kobo</option>
+            <option value="xteink">Xteink</option>
+            <option value="other">{pt ? "Outro e-reader" : "Other e-reader"}</option>
+          </select>
+          {extraType === "kindle" || extraType === "kobo" ? (
+            <input className="input" value={extraEmail} onChange={(e) => setExtraEmail(e.target.value)} placeholder={extraType === "kobo" ? "name@cloud.kobo.com" : "name@kindle.com"} />
+          ) : null}
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={async () => {
+              await fetch("/api/devices", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ deviceType: extraType, email: extraEmail, channel: extraType === "kobo" || extraType === "kindle" ? "email" : "opds" }),
+              });
+              window.location.reload();
+            }}
+          >
+            {pt ? "Adicionar leitor" : "Add reader"}
+          </button>
+        </div>
       </section>
       <section className="card">
         <h2 className="text-2xl">{pt ? "Horário" : "Schedule"}</h2>

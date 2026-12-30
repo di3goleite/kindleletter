@@ -1,8 +1,8 @@
 # Kindle Letter
 
-A calm morning paper on your Kindle, picked for you.
+A calm morning paper on your Kindle, Kobo, or Xteink, picked for you.
 
-Kindle Letter builds a short, beautifully formatted daily EPUB and delivers it through Amazon's Send to Kindle email. You approve one personal sender address. The paper stays small on purpose: a reading budget, a front page, and a download link if the Kindle is offline.
+Kindle Letter builds a short, beautifully formatted daily EPUB and delivers it through Amazon's Send to Kindle email, Kobo email or cloud folders, or a private OPDS catalog. You approve one personal sender, or paste one secret link. The paper stays small on purpose: a reading budget, a front page, and a download link if the reader is offline.
 
 This repository is proprietary. All rights reserved, Diego Leite.
 
@@ -24,11 +24,14 @@ Next.js App Router  ── magic link session
     │     extract (Readability) → cluster → score + MMR → budget
     │     LLM pick when OPENAI_API_KEY is set, heuristics otherwise
     ├── EPUB builder (nav + NCX, grayscale images, QR codes)
+    ├── KEPUB converter for Kobo Drive / Dropbox / download
+    ├── Private OPDS 1.2 + 2.0 catalog at /opds/<token>
     ├── Local disk or S3-compatible storage
     └── Email provider (console / Resend / SMTP)
               │
-              ▼
-     u-<id>@send.kindleletter.com  →  user's @kindle.com
+              ├── u-<id>@send.kindleletter.com  →  user's @kindle.com
+              ├── Send to Kobo                  →  @cloud.kobo.com
+              └── Drive / Dropbox KEPUB drop    →  Rakuten Kobo folder
 ```
 
 A cron hits `/api/cron/tick` every 15 minutes. The worker fans out users whose local delivery window is open.
@@ -87,6 +90,8 @@ Required environment variables:
 | `INBOUND_DOMAIN` | `in.kindleletter.com` |
 | `OPENAI_API_KEY` | Optional. Without it, curation stays heuristic |
 | `DEMO_MODE` | Leave unset in production |
+| `GOOGLE_DRIVE_CLIENT_ID` / `SECRET` | Optional. Kobo Google Drive drops. Mocked when unset |
+| `DROPBOX_CLIENT_ID` / `SECRET` | Optional. Kobo Dropbox drops. Mocked when unset |
 
 Then:
 
@@ -116,9 +121,32 @@ Then:
 
 Each user gets `u-<id>@send.kindleletter.com`. They add that one address to Amazon's Approved Personal Document E-mail List.
 
+## Kobo, Xteink, and OPDS
+
+- **Kindle:** unchanged Send to Kindle wizard. Kindle always receives EPUB, never KEPUB.
+- **Kobo email:** paste the `@cloud.kobo.com` Send to Kobo address. Kobo Cloud accepts standard EPUB up to 200 MB.
+- **Kobo Drive / Dropbox:** each morning a `.kepub.epub` is dropped into Google Drive `Rakuten Kobo` or Dropbox `Apps/Rakuten Kobo`.
+- **Xteink / KOReader / BOOX / PocketBook:** each user has a private OPDS URL, `/opds/<token>` (Atom) and `/opds/<token>/v2` (JSON). Download links inside the feed carry the same token, so the reader does not need HTTP Basic Auth. Rotate the link in Settings.
+
+### Google Drive OAuth
+
+1. Create a Google Cloud project and enable the Drive API.
+2. Create an OAuth client (web) with redirect `https://<your-host>/api/oauth/google-drive/callback`.
+3. Set `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET`.
+4. Readers connect Drive from Settings. The app writes `.kepub.epub` files into the `Rakuten Kobo` folder.
+
+### Dropbox OAuth
+
+1. Create a Dropbox app with permission to create files.
+2. Add redirect `https://<your-host>/api/oauth/dropbox/callback`.
+3. Set `DROPBOX_CLIENT_ID` and `DROPBOX_CLIENT_SECRET`.
+4. Readers connect Dropbox from Settings. Files land in `/Apps/Rakuten Kobo`.
+
+When those keys are missing, connecting Drive or Dropbox stores a mock account and the delivery log records a simulated drop, so the rest of the flow still works locally.
+
 ## Copyright and Amazon
 
-Full text is used only for sources the reader added. Discovered stories are summary + link + QR. Kindle Letter is not affiliated with Amazon. Kindle is a trademark of Amazon. Paid plans charge for curation and formatting, not delivery. Review Amazon's Send to Kindle terms and the Kindle trademark before selling this as a SaaS.
+Full text is used only for sources the reader added. Discovered stories are summary + link + QR. Kindle Letter is not affiliated with Amazon, Rakuten Kobo, or Xteink. Kindle is a trademark of Amazon. Paid plans charge for curation and formatting, not delivery. Review Amazon's Send to Kindle terms and the Kindle trademark before selling this as a SaaS.
 
 ## Tests
 

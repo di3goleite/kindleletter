@@ -27,7 +27,7 @@ export default async function DashboardPage() {
           <div className="preview mt-4" dangerouslySetInnerHTML={{ __html: latest.previewHtml || "" }} />
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
             <a className="btn" href={`/api/editions/${latest.id}/download`}>{copy.download}</a>
-            <a className="btn btn-ghost" href={`/api/editions/${latest.id}/download`}>{copy.downloadKobo}</a>
+            <a className="btn btn-ghost" href={`/api/editions/${latest.id}/download?format=kepub`}>{copy.downloadKepub}</a>
             <Link className="btn btn-ghost" href={`/app/archive/${latest.id}`}>{copy.preview}</Link>
           </div>
         </div>

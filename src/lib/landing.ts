@@ -621,7 +621,7 @@ export const landingCopy = {
     seeDemo: "See the demo",
     trust: [
       ["No jailbreak. No Amazon password.", "You never share your Amazon login or modify the device."],
-      ["Official Send to Kindle.", "You approve one sender. Every edition also downloads as an EPUB for Kobo and other e-readers."],
+      ["Kindle, Kobo, or Xteink.", "Approve a Kindle or Kobo sender, or paste a private OPDS link on Xteink, KOReader, BOOX, and PocketBook."],
       ["Zero inbox clutter.", "A reading-time cap every morning, so unread issues never pile up."],
     ],
     demoKicker: "Try it",
@@ -640,8 +640,8 @@ export const landingCopy = {
     howTitle: "Three steps. Then it is morning.",
     steps: [
       ["Pick topics or a starter edition", "AI engineering, Brazilian tech, startups, or the world in 15 minutes. You can change this later."],
-      ["Approve one sender", "Copy your personal address and add it to Amazon’s approved list. One sender, not a new password."],
-      ["Wake up to the paper", "At 6:00, a short edition is on the Kindle. If it is not, the EPUB is waiting to download."],
+      ["Connect your reader", "Approve one Kindle or Kobo sender, or copy a private OPDS link for Xteink and other open e-readers."],
+      ["Wake up to the paper", "At 6:00, a short edition is on the reader. If it is not, the EPUB is waiting to download."],
     ],
     copySender: "Copy a sample sender",
     copied: "Copied",
@@ -683,10 +683,11 @@ export const landingCopy = {
     faqTitle: "Questions before the first edition",
     faqs: [
       ["How does Send to Kindle work?", "Each Kindle has its own @kindle.com address. Amazon only accepts documents from senders on your approved list. Kindle Letter gives you one personal sender to approve, then emails the EPUB."],
-      ["Does it work on Amazon Brazil and on Kobo?", "Yes. The setup links to amazon.com.br and other Amazon stores. Every edition also has a download for Kobo and any e-reader that opens EPUB."],
+      ["Does it work on Amazon Brazil and on Kobo?", "Yes. The setup links to amazon.com.br and other Amazon stores. Kobo can use Send to Kobo email, Google Drive, or Dropbox. Drive and Dropbox receive a KEPUB."],
+      ["What about Xteink and other open e-readers?", "Each account gets a private OPDS link. Paste it into CrossPoint, Licorice, KOReader, BOOX, or PocketBook. The catalog needs no username or password."],
       ["What sources can I add?", "RSS and Atom feeds, Substack, Hacker News, newsletters forwarded to your personal inbox, and links you save for the next edition."],
       ["Can I read in Portuguese and English?", "Yes. Choose Portuguese, English, or both. The paper follows that choice."],
-      ["What about privacy?", "We store your email, topics, sources, and Kindle address to build the paper. You can delete the account and the data from Settings. The privacy page has the rest."],
+      ["What about privacy?", "We store your email, topics, sources, reader addresses, and the private OPDS link to build the paper. You can delete the account and the data from Settings. The privacy page has the rest."],
     ],
   },
   "pt-BR": {
@@ -699,7 +700,7 @@ export const landingCopy = {
     seeDemo: "Ver a demo",
     trust: [
       ["Sem jailbreak. Sem senha da Amazon.", "Você não entrega o login da Amazon nem mexe no aparelho."],
-      ["Send to Kindle oficial.", "Você aprova um remetente. Toda edição também baixa em EPUB para Kobo e outros e-readers."],
+      ["Kindle, Kobo ou Xteink.", "Aprove um remetente Kindle ou Kobo, ou cole um link OPDS privado no Xteink, KOReader, BOOX e PocketBook."],
       ["Zero bagunça na caixa.", "Um teto de tempo de leitura toda manhã, para edição não lida não acumular."],
     ],
     demoKicker: "Experimente",
@@ -718,8 +719,8 @@ export const landingCopy = {
     howTitle: "Três passos. Depois, é de manhã.",
     steps: [
       ["Escolha temas ou uma edição pronta", "Engenharia de IA, tech brasileira, startups ou o mundo em 15 minutos. Dá para mudar depois."],
-      ["Aprove um remetente", "Copie seu endereço pessoal e coloque na lista aprovada da Amazon. Um remetente, sem senha nova."],
-      ["Acorde com o jornal", "Às 6:00, uma edição curta está no Kindle. Se não estiver, o EPUB está pronto para baixar."],
+      ["Conecte o leitor", "Aprove um remetente Kindle ou Kobo, ou copie um link OPDS privado para Xteink e outros e-readers abertos."],
+      ["Acorde com o jornal", "Às 6:00, uma edição curta está no leitor. Se não estiver, o EPUB está pronto para baixar."],
     ],
     copySender: "Copiar um remetente de exemplo",
     copied: "Copiado",
@@ -761,10 +762,11 @@ export const landingCopy = {
     faqTitle: "Perguntas antes da primeira edição",
     faqs: [
       ["Como funciona o Send to Kindle?", "Cada Kindle tem um endereço @kindle.com. A Amazon só aceita documento de remetente na sua lista aprovada. O Kindle Letter te dá um remetente pessoal para aprovar e então envia o EPUB."],
-      ["Funciona na Amazon Brasil e no Kobo?", "Sim. A configuração abre amazon.com.br e outras lojas da Amazon. Toda edição também tem download para Kobo e qualquer e-reader que abra EPUB."],
+      ["Funciona na Amazon Brasil e no Kobo?", "Sim. A configuração abre amazon.com.br e outras lojas da Amazon. No Kobo dá para usar o e-mail Send to Kobo, Google Drive ou Dropbox. Drive e Dropbox recebem KEPUB."],
+      ["E o Xteink e outros e-readers abertos?", "Cada conta ganha um link OPDS privado. Cole no CrossPoint, Licorice, KOReader, BOOX ou PocketBook. O catálogo não pede usuário nem senha."],
       ["Quais fontes posso adicionar?", "Feeds RSS e Atom, Substack, Hacker News, newsletters encaminhadas para sua caixa pessoal e links que você guarda para a próxima edição."],
       ["Posso ler em português e inglês?", "Sim. Escolha português, inglês ou os dois. O jornal segue essa escolha."],
-      ["E a privacidade?", "Guardamos e-mail, temas, fontes e endereço do Kindle para montar o jornal. Você pode apagar a conta e os dados em Ajustes. A página de privacidade tem o resto."],
+      ["E a privacidade?", "Guardamos e-mail, temas, fontes, endereços do leitor e o link OPDS privado para montar o jornal. Você pode apagar a conta e os dados em Ajustes. A página de privacidade tem o resto."],
     ],
   },
 } as const;

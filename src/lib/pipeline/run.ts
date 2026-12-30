@@ -27,6 +27,7 @@ import { cosine, embedText } from "./embed";
 import type { Candidate, InterestProfile, ScoredCandidate } from "./types";
 import { buildEpub, type EpubArticle } from "../epub/build";
 import { extractUrl } from "./extract";
+import { isLayoutPreset } from "../devices";
 
 function profileFor(user: User): InterestProfile {
   return {
@@ -259,6 +260,7 @@ export async function buildEditionForUser(userId: string, options?: { test?: boo
     });
   }
 
+  const layout = isLayoutPreset(user.layoutPreset) ? user.layoutPreset : "standard";
   const bytes = await buildEpub({
     title,
     editionName: lang === "pt" ? "Edição da manhã" : "Morning edition",
@@ -268,7 +270,7 @@ export async function buildEditionForUser(userId: string, options?: { test?: boo
     weather,
     readerName: user.name ?? undefined,
     articles: epubArticles,
-  });
+  }, { layout });
 
   const key = epubKey(user.id, editionId);
   await saveEpub(key, bytes);
@@ -289,6 +291,7 @@ export async function buildEditionForUser(userId: string, options?: { test?: boo
     title,
     status: "ready",
     epubKey: key,
+    layoutPreset: layout,
     readingMinutes: picks.reduce((sum, pick) => sum + pick.minutes, 0),
     previewHtml,
     sendStatus: "pending",
