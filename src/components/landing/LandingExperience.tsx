@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { LocaleSwitch } from "@/components/LocaleSwitch";
@@ -14,7 +15,7 @@ import {
   type EditionId,
   type PaperLang,
 } from "@/lib/landing";
-import { KindleFrame, type KindleView } from "./KindleFrame";
+import { KindleFrame, type KindleView, type ReaderDevice } from "./KindleFrame";
 
 export function LandingExperience({ locale, startLabel, signInLabel }: { locale: Locale; startLabel: string; signInLabel: string }) {
   const copy = landingCopy[locale];
@@ -23,6 +24,7 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
   const [lang, setLang] = useState<PaperLang>(locale === "pt-BR" ? "pt" : "en");
   const [sources, setSources] = useState<string[]>([...SOURCE_PILLS]);
   const [view, setView] = useState<KindleView>("front");
+  const [device, setDevice] = useState<ReaderDevice>("kindle");
   const [openId, setOpenId] = useState<string | null>(null);
   const [annual, setAnnual] = useState(false);
   const [compare, setCompare] = useState(false);
@@ -74,12 +76,19 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
 
   return (
     <div className="landing">
+      <div className="masthead-bar">
+        <p>{dateLabel}</p>
+        <a href="#top" className="masthead-name">Kindle Letter</a>
+        <p>{copy.mastheadWeather}</p>
+      </div>
+
       <header className="pill-nav">
         <a href="#top" className="brand">
           <i aria-hidden="true" />
           Kindle Letter
         </a>
         <nav>
+          <a href="#how">{copy.navHow}</a>
           <a href="#studio">{copy.seeDemo}</a>
           <a href="#pricing">{copy.navPricing}</a>
           <LocaleSwitch locale={locale} />
@@ -88,9 +97,17 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
         </nav>
       </header>
 
-      <section className="hero-ink" id="top">
-        <div className="hero-grain" aria-hidden="true" />
-        <div className="hero-frame" aria-hidden="true" />
+      <section className="hero-morning" id="top">
+        <Image
+          src="/images/morning-hero.jpg"
+          alt={copy.heroAlt}
+          fill
+          preload
+          fetchPriority="high"
+          sizes="100vw"
+          className="hero-photo"
+        />
+        <div className="hero-scrim" aria-hidden="true" />
         <div className="hero-ink-copy">
           <p className="micro">{copy.heroKicker}</p>
           <h1>
@@ -102,32 +119,71 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
             <Link href="/login" className="cta">{startLabel}</Link>
             <a href="#studio" className="quiet-link">{copy.seeDemo}</a>
           </div>
+          <p className="device-line">{copy.worksOn}</p>
           <p className="demand">
             <span className="demand-mark" aria-hidden="true" />
             {copy.demand}
           </p>
         </div>
-        <div className="hero-stage">
-          <KindleFrame
-            dateLabel={dateLabel}
-            editionName={edition.name[locale]}
-            stories={heroStories}
-            view="front"
-            openId={null}
-            onView={() => undefined}
-            onOpen={() => document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" })}
-            labels={labels}
-            compact
-          />
-          <aside className="float-status">
-            <i />
-            <div>
-              <strong>{heroStatus}</strong>
-              <span>{edition.name[locale]}</span>
-            </div>
-          </aside>
-        </div>
         <p className="hero-folio">{copy.folio}</p>
+      </section>
+
+      <section className="hero-device paper">
+        <p className="micro device-shelf-kicker">{copy.worksOn}</p>
+        <div className="device-trio">
+          <figure className="device-side">
+            <KindleFrame
+              device="kobo"
+              dateLabel={dateLabel}
+              editionName={edition.name[locale]}
+              stories={heroStories}
+              view="cover"
+              openId={null}
+              onView={() => undefined}
+              onOpen={() => document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" })}
+              labels={labels}
+              compact
+            />
+            <figcaption><b>Kobo</b>{copy.koboBadge}</figcaption>
+          </figure>
+          <div className="hero-stage">
+            <KindleFrame
+              device="kindle"
+              dateLabel={dateLabel}
+              editionName={edition.name[locale]}
+              stories={heroStories}
+              view="front"
+              openId={null}
+              onView={() => undefined}
+              onOpen={() => document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" })}
+              labels={labels}
+              compact
+            />
+            <aside className="float-status">
+              <i />
+              <div>
+                <strong>{heroStatus}</strong>
+                <span>{copy.kindleBadge}</span>
+              </div>
+            </aside>
+            <p className="device-name"><b>Kindle</b><span>{copy.kindleBadge}</span></p>
+          </div>
+          <figure className="device-side">
+            <KindleFrame
+              device="xteink"
+              dateLabel={dateLabel}
+              editionName={edition.name[locale]}
+              stories={heroStories}
+              view="cover"
+              openId={null}
+              onView={() => undefined}
+              onOpen={() => document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" })}
+              labels={labels}
+              compact
+            />
+            <figcaption><b>Xteink</b>{copy.xteinkBadge}</figcaption>
+          </figure>
+        </div>
       </section>
 
       <section className="contrast paper">
@@ -189,6 +245,22 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
         </div>
         <div className="studio-grid">
           <div className="studio-deck">
+            <p className="micro">{copy.deviceLabel}</p>
+            <div className="pills" role="tablist" aria-label={copy.deviceLabel}>
+              {(["kindle", "kobo", "xteink"] as ReaderDevice[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  aria-selected={device === item}
+                  data-on={device === item}
+                  onClick={() => setDevice(item)}
+                >
+                  {item === "kindle" ? "Kindle" : item === "kobo" ? "Kobo" : "Xteink"}
+                </button>
+              ))}
+            </div>
+            <p className="device-badge">{device === "kindle" ? copy.kindleBadge : device === "kobo" ? copy.koboBadge : copy.xteinkBadge}</p>
             <p className="micro">{copy.sourcesLabel}</p>
             <div className="pills">
               {SOURCE_PILLS.map((source) => (
@@ -254,6 +326,7 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
             </div>
           </div>
           <KindleFrame
+            device={device}
             dateLabel={dateLabel}
             editionName={edition.name[locale]}
             stories={stories}
@@ -269,7 +342,31 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
         </div>
       </section>
 
-      <section className="manifesto-ink" id="manifesto">
+      <section className="how-paper" id="how">
+        <div className="section-head">
+          <p className="micro">{copy.navHow}</p>
+          <h2>{copy.howTitle}</h2>
+        </div>
+        <ol className="how-steps">
+          {copy.steps.map(([title, body], index) => (
+            <li key={title}>
+              <span>0{index + 1}</span>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="manifesto-porch" id="manifesto">
+        <Image
+          src="/images/morning-porch.jpg"
+          alt={copy.porchAlt}
+          fill
+          sizes="100vw"
+          className="porch-photo"
+        />
+        <div className="porch-scrim" aria-hidden="true" />
         <div className="manifesto-spread">
           <p className="micro">{copy.manifestoKicker.replace(/\.$/, "")}<span>.</span></p>
           <h2>{copy.manifestoTitle}</h2>
@@ -335,6 +432,7 @@ export function LandingExperience({ locale, startLabel, signInLabel }: { locale:
         </div>
         <div className="close-peek" aria-hidden="true">
           <KindleFrame
+            device="kindle"
             dateLabel={dateLabel}
             editionName={edition.name[locale]}
             stories={heroStories}

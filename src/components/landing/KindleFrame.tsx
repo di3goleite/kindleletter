@@ -3,6 +3,13 @@
 import type { Story } from "@/lib/landing";
 
 export type KindleView = "cover" | "front" | "article";
+export type ReaderDevice = "kindle" | "kobo" | "xteink";
+
+const DEVICE_MARK: Record<ReaderDevice, string> = {
+  kindle: "kindle",
+  kobo: "kobo",
+  xteink: "xteink",
+};
 
 export function KindleFrame({
   dateLabel,
@@ -14,6 +21,7 @@ export function KindleFrame({
   onOpen,
   labels,
   compact = false,
+  device = "kindle",
 }: {
   dateLabel: string;
   editionName: string;
@@ -35,20 +43,28 @@ export function KindleFrame({
     morning: string;
   };
   compact?: boolean;
+  device?: ReaderDevice;
 }) {
   const open = stories.find((story) => story.id === openId) ?? stories[0] ?? null;
   const minutes = stories.reduce((sum, story) => sum + story.minutes, 0);
   const countLabel = stories.length === 1 ? labels.story : labels.stories;
 
   return (
-    <div className={compact ? "pw pw-compact" : "pw"}>
+    <div className={compact ? "pw pw-compact" : "pw"} data-device={device}>
       <div className="pw-aura" aria-hidden="true" />
       <div className="pw-cast" aria-hidden="true" />
       <div className="pw-chassis">
-        <span className="pw-power" aria-hidden="true" />
+        {device === "kindle" ? <span className="pw-power" aria-hidden="true" /> : null}
+        {device === "kobo" ? (
+          <span className="kobo-grip" aria-hidden="true">
+            <i />
+            <i />
+          </span>
+        ) : null}
+        {device === "xteink" ? <span className="xteink-key" aria-hidden="true" /> : null}
         <div className="pw-rim">
           <div className="pw-glass">
-            <div className="eink" key={`${view}-${editionName}-${open?.id ?? "none"}-${stories.map((story) => story.id).join()}`}>
+            <div className="eink" key={`${device}-${view}-${editionName}-${open?.id ?? "none"}-${stories.map((story) => story.id).join()}`}>
               {view === "cover" ? (
                 <div className="eink-cover">
                   <p className="eink-kicker">{labels.morning}</p>
@@ -136,7 +152,7 @@ export function KindleFrame({
           </div>
         </div>
         <div className="pw-chin">
-          <span>kindle</span>
+          <span>{DEVICE_MARK[device]}</span>
         </div>
       </div>
       {compact ? null : (
