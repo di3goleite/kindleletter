@@ -2,7 +2,7 @@ export type Locale = "en" | "pt-BR";
 
 const en = {
   brand: "Kindle Letter",
-  promise: "Read more. Scroll less. A calm morning paper on your Kindle, picked for you.",
+  promise: "Read more. Scroll less. A calm morning paper on your Kindle, Kobo, or Xteink, picked for you.",
   start: "Start free",
   signIn: "Sign in",
   sample: "A sample front page",
@@ -11,7 +11,7 @@ const en = {
   freeDesc: "Weekly edition, first issue, EPUB download.",
   pro: "Pro",
   proDesc: "Daily editions, AI curation, newsletter inbox, more than one paper.",
-  disclaimer: "Kindle Letter is not affiliated with Amazon. Kindle is a trademark of Amazon.com, Inc. or its affiliates.",
+  disclaimer: "Kindle Letter is not affiliated with Amazon, Rakuten Kobo, or Xteink. Kindle is a trademark of Amazon.com, Inc. or its affiliates.",
   email: "Email",
   sendLink: "Send magic link",
   checkEmail: "Check your email for a sign-in link.",
@@ -40,6 +40,7 @@ const en = {
   settings: "Settings",
   download: "Download EPUB",
   downloadKobo: "Download for Kobo and other e-readers",
+  downloadKepub: "Download KEPUB (for Kobo)",
   resend: "Resend",
   preview: "Preview",
   save: "Save to next edition",
@@ -51,7 +52,7 @@ const en = {
 
 const pt: typeof en = {
   brand: "Kindle Letter",
-  promise: "Leia mais. Role menos. Um jornal calmo de manhã no seu Kindle, escolhido para você.",
+  promise: "Leia mais. Role menos. Um jornal calmo de manhã no Kindle, Kobo ou Xteink, escolhido para você.",
   start: "Começar grátis",
   signIn: "Entrar",
   sample: "Uma primeira página de exemplo",
@@ -60,7 +61,7 @@ const pt: typeof en = {
   freeDesc: "Edição semanal, primeira edição e download do EPUB.",
   pro: "Pro",
   proDesc: "Edições diárias, curadoria com IA, caixa de newsletters e mais de um jornal.",
-  disclaimer: "Kindle Letter não é afiliado à Amazon. Kindle é marca da Amazon.com, Inc. ou de suas afiliadas.",
+  disclaimer: "Kindle Letter não é afiliado à Amazon, Rakuten Kobo ou Xteink. Kindle é marca da Amazon.com, Inc. ou de suas afiliadas.",
   email: "E-mail",
   sendLink: "Enviar link mágico",
   checkEmail: "Confira seu e-mail para entrar.",
@@ -89,6 +90,7 @@ const pt: typeof en = {
   settings: "Ajustes",
   download: "Baixar EPUB",
   downloadKobo: "Baixar para Kobo e outros e-readers",
+  downloadKepub: "Baixar KEPUB (para Kobo)",
   resend: "Reenviar",
   preview: "Prévia",
   save: "Guardar para a próxima edição",

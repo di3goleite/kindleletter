@@ -1,15 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AMAZON_STORES, amazonDocsUrl, senderAddress } from "@/lib/kindle";
+import { useState } from "react";
 import { STARTER_EDITIONS, TOPICS } from "@/lib/catalog";
-import { CopyButton } from "@/components/CopyButton";
 import type { User } from "@/lib/db/schema";
+import { DeviceSetup, type DeviceSetupValue } from "@/components/device/DeviceSetup";
+import { defaultChannel, defaultLayout, isDeliveryChannel, isDeviceType, isLayoutPreset } from "@/lib/devices";
 
 const STEPS = ["interests", "sources", "kindle", "schedule", "done"] as const;
 
-export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | "pt-BR" }) {
+export function OnboardingWizard({
+  user,
+  locale,
+  appUrl,
+}: {
+  user: User;
+  locale: "en" | "pt-BR";
+  appUrl: string;
+}) {
   const pt = locale === "pt-BR";
+  const initialDevice = isDeviceType(user.deviceType) ? user.deviceType : "kindle";
   const [step, setStep] = useState<(typeof STEPS)[number]>(
     (STEPS.includes(user.onboardingStep as (typeof STEPS)[number]) ? user.onboardingStep : "interests") as (typeof STEPS)[number],
   );
@@ -17,8 +26,14 @@ export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | 
   const [freeText, setFreeText] = useState(user.freeText ?? "");
   const [sourceUrl, setSourceUrl] = useState("");
   const [sources, setSources] = useState<string[]>([]);
-  const [kindle, setKindle] = useState(user.kindleEmail?.split("@")[0] ?? "");
-  const [store, setStore] = useState(user.kindleStore || "com.br");
+  const [device, setDevice] = useState<DeviceSetupValue>({
+    deviceType: initialDevice,
+    kindle: user.kindleEmail?.split("@")[0] ?? "",
+    store: user.kindleStore || "com.br",
+    koboEmail: user.koboEmail ?? "",
+    channel: isDeliveryChannel(user.koboChannel) ? user.koboChannel : defaultChannel(initialDevice),
+    layoutPreset: isLayoutPreset(user.layoutPreset) ? user.layoutPreset : defaultLayout(initialDevice),
+  });
   const [hour, setHour] = useState(user.deliveryHour ?? 6);
   const [budget, setBudget] = useState(user.readingMinutes ?? 30);
   const [language, setLanguage] = useState(user.language ?? "both");
@@ -26,7 +41,6 @@ export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | 
   const [starterId, setStarterId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const sender = useMemo(() => senderAddress(user.id, "send.kindleletter.com"), [user.id]);
 
   async function save(next: string, extra: Record<string, unknown> = {}) {
     setBusy(true);
@@ -37,8 +51,12 @@ export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | 
         step: next,
         topics,
         freeText,
-        kindle,
-        store,
+        kindle: device.kindle,
+        store: device.store,
+        koboEmail: device.koboEmail,
+        deviceType: device.deviceType,
+        channel: device.channel,
+        layoutPreset: device.layoutPreset,
         hour,
         budget,
         language,
@@ -77,16 +95,42 @@ export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | 
       setStatus(data.error || "Test failed");
       return;
     }
+    const reader = device.deviceType === "kindle" ? "Kindle" : device.deviceType === "kobo" ? "Kobo" : pt ? "leitor" : "reader";
     setStatus(
       data.mocked
         ? pt
           ? `Envio local simulado. Baixe o EPUB: ${data.download}`
           : `Local send mocked. Download the EPUB: ${data.download}`
         : pt
-          ? "Enviado. Abra o Kindle em Wi-Fi e espere um minuto."
-          : "Sent. Open the Kindle on Wi-Fi and wait a minute.",
+          ? `Enviado. Abra o ${reader} em Wi-Fi e espere um minuto.`
+          : `Sent. Open the ${reader} on Wi-Fi and wait a minute.`,
     );
   }
+
+  function canContinueDevice() {
+    if (device.deviceType === "kindle" && !device.kindle.trim()) {
+      setStatus(pt ? "Digite o endereço do Kindle para continuar." : "Enter the Kindle address to continue.");
+      return false;
+    }
+    if (device.deviceType === "kobo" && device.channel === "email" && !device.koboEmail.trim()) {
+      setStatus(pt ? "Digite o endereço Send to Kobo para continuar." : "Enter the Send to Kobo address to continue.");
+      return false;
+    }
+    return true;
+  }
+
+  const doneLine =
+    device.deviceType === "kindle"
+      ? pt
+        ? "Pode fechar o navegador. O jornal aparece no Kindle."
+        : "You can close the browser. The paper shows up on the Kindle."
+      : device.deviceType === "kobo"
+        ? pt
+          ? "Pode fechar o navegador. O jornal chega no Kobo."
+          : "You can close the browser. The paper shows up on the Kobo."
+        : pt
+          ? "Pode fechar o navegador. Abra o catálogo OPDS no leitor de manhã."
+          : "You can close the browser. Open the OPDS catalog on the reader in the morning.";
 
   return (
     <main className="mx-auto w-full max-w-lg px-5 py-8">
@@ -153,55 +197,37 @@ export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | 
 
       {step === "kindle" ? (
         <section className="mt-4">
-          <h1 className="text-4xl">{pt ? "Seu Kindle" : "Your Kindle"}</h1>
-          <label className="mt-4 block text-sm">
-            {pt ? "Endereço do Kindle" : "Kindle address"}
-            <div className="mt-1 flex items-center gap-2">
-              <input className="input" value={kindle} onChange={(e) => setKindle(e.target.value)} placeholder="yourname" />
-              <span className="text-sm">@kindle.com</span>
-            </div>
-          </label>
-          <div className="card mt-4">
-            <p className="text-sm">{pt ? "Aprove este remetente, uma vez só:" : "Approve this sender, once:"}</p>
-            <p className="mt-2 font-mono text-sm" style={{ overflowWrap: "anywhere" }}>{sender}</p>
-            <div className="mt-3"><CopyButton value={sender} label={pt ? "Copiar" : "Copy"} copied={pt ? "Copiado" : "Copied"} /></div>
+          <h1 className="text-4xl">{pt ? "Seu leitor" : "Your reader"}</h1>
+          <div className="mt-4">
+            <DeviceSetup
+              locale={locale}
+              userId={user.id}
+              senderDomain="send.kindleletter.com"
+              opdsToken={user.opdsToken || ""}
+              appUrl={appUrl}
+              value={device}
+              onChange={setDevice}
+            />
           </div>
-          <label className="mt-4 block text-sm">
-            Amazon
-            <select className="input mt-1" value={store} onChange={(e) => setStore(e.target.value)}>
-              {AMAZON_STORES.map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
-              ))}
-            </select>
-          </label>
-          <a className="btn btn-ghost mt-3 w-full" href={amazonDocsUrl(store)} target="_blank" rel="noreferrer">
-            {pt ? "Abrir lista de e-mails aprovados" : "Open approved e-mail list"}
-          </a>
-          <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">
-            <li>{pt ? "Entre na Amazon e abra Preferências de documentos pessoais." : "Sign in to Amazon and open Personal Document Settings."}</li>
-            <li>{pt ? "Em Lista de e-mails aprovados, adicione o remetente acima." : "Under Approved Personal Document E-mail List, add the sender above."}</li>
-            <li>{pt ? "Volte aqui e envie a edição de teste." : "Come back and send the test edition."}</li>
-          </ol>
-          <button className="btn mt-5 w-full" disabled={busy} onClick={async () => { await save("kindle"); await sendTest(); }}>
+          <button className="btn mt-5 w-full" disabled={busy} onClick={async () => { if (!canContinueDevice()) return; await save("kindle"); await sendTest(); }}>
             {pt ? "Enviar edição de teste" : "Send test edition"}
           </button>
           {status ? <p className="mt-3 text-sm break-all">{status}</p> : null}
-          <details className="mt-4 text-sm">
-            <summary>{pt ? "Não chegou nada?" : "Nothing arrived?"}</summary>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>{pt ? "O Kindle está no Wi-Fi?" : "Is the Kindle on Wi-Fi?"}</li>
-              <li>{pt ? "O remetente está exatamente igual na lista aprovada?" : "Is the sender exactly the same on the approved list?"}</li>
-              <li>{pt ? "O endereço termina em @kindle.com?" : "Does the address end in @kindle.com?"}</li>
-              <li>{pt ? "Você pode baixar o EPUB e enviar pelo site da Amazon." : "You can download the EPUB and send it from Amazon's site."}</li>
-            </ul>
-          </details>
+          {device.deviceType === "kindle" ? (
+            <details className="mt-4 text-sm">
+              <summary>{pt ? "Não chegou nada?" : "Nothing arrived?"}</summary>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>{pt ? "O Kindle está no Wi-Fi?" : "Is the Kindle on Wi-Fi?"}</li>
+                <li>{pt ? "O remetente está exatamente igual na lista aprovada?" : "Is the sender exactly the same on the approved list?"}</li>
+                <li>{pt ? "O endereço termina em @kindle.com?" : "Does the address end in @kindle.com?"}</li>
+                <li>{pt ? "Você pode baixar o EPUB e enviar pelo site da Amazon." : "You can download the EPUB and send it from Amazon's site."}</li>
+              </ul>
+            </details>
+          ) : null}
           <button
             className="btn btn-ghost mt-5 w-full"
             onClick={() => {
-              if (!kindle.trim()) {
-                setStatus(pt ? "Digite o endereço do Kindle para continuar." : "Enter the Kindle address to continue.");
-                return;
-              }
+              if (!canContinueDevice()) return;
               void save("schedule");
             }}
           >
@@ -224,8 +250,8 @@ export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | 
           </label>
           <p className="mt-4 text-sm">{pt ? "Tempo de leitura" : "Reading budget"}</p>
           <div className="mt-2 flex gap-2">
-            {[15, 30, 45].map((value) => (
-              <button key={value} className="chip" data-on={budget === value} type="button" onClick={() => setBudget(value)}>{value} min</button>
+            {[15, 30, 45].map((minutes) => (
+              <button key={minutes} className="chip" data-on={budget === minutes} type="button" onClick={() => setBudget(minutes)}>{minutes} min</button>
             ))}
           </div>
           <p className="mt-4 text-sm">{pt ? "Idioma" : "Language"}</p>
@@ -246,7 +272,7 @@ export function OnboardingWizard({ user, locale }: { user: User; locale: "en" | 
       {step === "done" ? (
         <section className="mt-4">
           <h1 className="text-4xl">{pt ? `Sua primeira edição chega amanhã às ${hour}:00` : `Your first edition arrives tomorrow at ${hour}:00`}</h1>
-          <p className="mt-3 text-[var(--ink-soft)]">{pt ? "Pode fechar o navegador. O jornal aparece no Kindle." : "You can close the browser. The paper shows up on the Kindle."}</p>
+          <p className="mt-3 text-[var(--ink-soft)]">{doneLine}</p>
           <button className="btn mt-6 w-full" disabled={busy} onClick={sendTest}>{pt ? "Enviar uma agora" : "Send one now"}</button>
           {status ? <p className="mt-3 text-sm break-all">{status}</p> : null}
           <a className="btn btn-ghost mt-3 w-full" href="/app">{pt ? "Ir para o jornal" : "Go to the paper"}</a>

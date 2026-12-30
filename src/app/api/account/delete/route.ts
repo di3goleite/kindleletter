@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, destroySession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
+  cloudAccounts,
   deliveries,
+  deviceTargets,
   editionArticles,
   editions,
   feedbackEvents,
@@ -25,7 +27,15 @@ export async function POST() {
   await db.delete(feedbackEvents).where(eq(feedbackEvents.userId, user.id));
   await db.delete(sentUrls).where(eq(sentUrls.userId, user.id));
   await db.delete(sessions).where(eq(sessions.userId, user.id));
-  await db.update(users).set({ deletedAt: new Date(), email: `deleted-${user.id}@invalid.local`, kindleEmail: null }).where(eq(users.id, user.id));
+  await db.delete(deviceTargets).where(eq(deviceTargets.userId, user.id));
+  await db.delete(cloudAccounts).where(eq(cloudAccounts.userId, user.id));
+  await db.update(users).set({
+    deletedAt: new Date(),
+    email: `deleted-${user.id}@invalid.local`,
+    kindleEmail: null,
+    koboEmail: null,
+    opdsToken: null,
+  }).where(eq(users.id, user.id));
   await destroySession();
   redirect("/");
 }

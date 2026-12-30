@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   for (const user of due) {
     try {
       const edition = await buildEditionForUser(user.id, { now });
-      if (user.kindleEmail) await deliverEdition(user.id, edition.editionId, "kindle");
+      await deliverEdition(user.id, edition.editionId, "kindle");
       results.push({ userId: user.id, ok: true });
     } catch (error) {
       results.push({ userId: user.id, ok: false, error: error instanceof Error ? error.message : "failed" });

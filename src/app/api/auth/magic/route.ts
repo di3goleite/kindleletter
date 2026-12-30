@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { sendEmail } from "@/lib/email";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { newId } from "@/lib/ids";
+import { newOpdsToken } from "@/lib/opds-token";
 import { ensureRuntimeSecrets } from "@/lib/runtime-secrets";
 
 export async function POST(request: Request) {
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
       timezone: body.timezone || "America/Bahia",
       locale: body.locale === "pt-BR" ? "pt-BR" : "en",
       language: body.locale === "pt-BR" ? "pt" : "en",
+      opdsToken: newOpdsToken(),
     });
   }
 

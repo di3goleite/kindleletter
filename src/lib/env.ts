@@ -28,6 +28,10 @@ export const env = {
   sendDomain: process.env.SEND_DOMAIN?.trim() || "send.kindleletter.com",
   inboundDomain: process.env.INBOUND_DOMAIN?.trim() || "in.kindleletter.com",
   s3Bucket: process.env.S3_BUCKET?.trim() || "",
+  googleDriveClientId: process.env.GOOGLE_DRIVE_CLIENT_ID?.trim() || "",
+  googleDriveClientSecret: process.env.GOOGLE_DRIVE_CLIENT_SECRET?.trim() || "",
+  dropboxClientId: process.env.DROPBOX_CLIENT_ID?.trim() || "",
+  dropboxClientSecret: process.env.DROPBOX_CLIENT_SECRET?.trim() || "",
 };
 
 export function requireDatabaseUrl(): string {

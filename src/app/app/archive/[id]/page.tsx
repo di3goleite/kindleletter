@@ -31,9 +31,14 @@ export default async function EditionPreviewPage({ params }: { params: Promise<{
     <main>
       <p className="kicker">No. {edition.editionNumber}</p>
       <h1 className="mt-2 text-4xl">{edition.title}</h1>
-      <a className="btn mt-4" href={`/api/editions/${edition.id}/download`}>
-        {user.locale === "pt-BR" ? "Baixar EPUB" : "Download EPUB"}
-      </a>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <a className="btn" href={`/api/editions/${edition.id}/download`}>
+          {user.locale === "pt-BR" ? "Baixar EPUB" : "Download EPUB"}
+        </a>
+        <a className="btn btn-ghost" href={`/api/editions/${edition.id}/download?format=kepub`}>
+          {user.locale === "pt-BR" ? "Baixar KEPUB (Kobo)" : "Download KEPUB (for Kobo)"}
+        </a>
+      </div>
       <div className="mt-6 space-y-4">
         {rows.map((row) => (
           <article key={row.id} className="card">
