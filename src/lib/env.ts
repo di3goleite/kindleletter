@@ -10,7 +10,7 @@ export const env = {
   appUrl: process.env.APP_URL?.trim() || "http://localhost:3000",
   authSecret: process.env.AUTH_SECRET?.trim() || "dev-auth-secret-change-me",
   cronSecret: process.env.CRON_SECRET?.trim() || "dev-cron-secret",
-  demoMode: (process.env.DEMO_MODE ?? "true") !== "false",
+  demoMode: process.env.DEMO_MODE === "true",
   databaseUrl:
     process.env.DATABASE_URL?.trim() ||
     "postgres://kindleletter:kindleletter@localhost:5432/kindleletter",

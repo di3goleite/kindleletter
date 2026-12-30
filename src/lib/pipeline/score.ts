@@ -1,4 +1,5 @@
 import { cosine, embedText } from "./embed";
+import { longformBoost } from "./quality";
 import { tokenize } from "./text";
 import type { Candidate, InterestProfile, ScoredCandidate } from "./types";
 
@@ -31,9 +32,10 @@ export function relevanceScore(candidate: Candidate, profile: InterestProfile): 
 
 export function importanceScore(candidate: Candidate): number {
   const outlets = Math.log2(1 + (candidate.outletCount ?? 1));
-  const hn = candidate.hnScore ? Math.log10(1 + candidate.hnScore) / 3 : 0;
+  const hn = candidate.hnScore ? Math.log10(1 + candidate.hnScore) / 2.1 : 0;
+  const comments = candidate.hnComments ? Math.log10(1 + candidate.hnComments) / 3.4 : 0;
   const saved = candidate.saved ? 0.8 : 0;
-  return 0.6 + outlets * 0.35 + hn + saved;
+  return 0.55 + outlets * 0.35 + hn + comments + saved + longformBoost(candidate);
 }
 
 export function scoreCandidate(candidate: Candidate, profile: InterestProfile, now: Date): ScoredCandidate {

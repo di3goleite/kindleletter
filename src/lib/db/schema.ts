@@ -178,6 +178,12 @@ export const sentUrls = pgTable(
   (table) => [uniqueIndex("sent_urls_user_url").on(table.userId, table.url)],
 );
 
+export const epubFiles = pgTable("epub_files", {
+  key: text("key").primaryKey(),
+  bytes: text("bytes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const weatherCache = pgTable("weather_cache", {
   id: text("id").primaryKey(),
   timezone: text("timezone").notNull(),

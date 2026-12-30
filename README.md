@@ -60,6 +60,40 @@ Without Docker, point `DATABASE_URL` at any Postgres 16 database with the `vecto
 
 See `.env.example`. The pipeline runs with no AI key. Email stays on the console until Resend or SMTP is configured.
 
+## Production, in one path
+
+Recommended host: **Fly.io** (or Railway). Both give a long-running Node process, Postgres, and a cron machine. Vercel also works if Postgres and the 15-minute cron live elsewhere.
+
+```bash
+# after the app and Postgres exist
+pnpm install
+pnpm db:migrate
+pnpm build
+pnpm start
+```
+
+Required environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_URL` | Public URL, `https://kindleletter.com` |
+| `DATABASE_URL` | Postgres 16 with `vector` |
+| `AUTH_SECRET` | Session and feedback signatures |
+| `CRON_SECRET` | Protects `/api/cron/tick` |
+| `EMAIL_MODE` | `resend` or `smtp` |
+| `EMAIL_FROM` | Fallback From header |
+| `RESEND_API_KEY` or `SMTP_URL` | Outbound mail, including Send to Kindle |
+| `SEND_DOMAIN` | `send.kindleletter.com` |
+| `INBOUND_DOMAIN` | `in.kindleletter.com` |
+| `OPENAI_API_KEY` | Optional. Without it, curation stays heuristic |
+| `DEMO_MODE` | Leave unset in production |
+
+Then:
+
+1. Schedule `POST /api/cron/tick` every 15 minutes with `Authorization: Bearer $CRON_SECRET`.
+2. Point inbound mail for `in.kindleletter.com` at `/api/inbound`.
+3. Point bounce webhooks at `/api/webhooks/email`.
+
 ## Deploy
 
 1. Provision Postgres with pgvector.
@@ -71,13 +105,14 @@ See `.env.example`. The pipeline runs with no AI key. Email stays on the console
 
 ## DNS checklist for kindleletter.com
 
-- `kindleletter.com` and `www` → the app
-- `send.kindleletter.com` → sending domain
-- `in.kindleletter.com` → inbound MX for newsletters and saved mail
-- SPF for the sending domain, including the email provider
-- DKIM keys from the provider
-- DMARC (`p=quarantine` once mail is verified)
-- Separate bounce / complaint handling
+| Record | Name | Value |
+| --- | --- | --- |
+| A / CNAME | `kindleletter.com` and `www` | the app host |
+| TXT | `send.kindleletter.com` | SPF including the email provider |
+| CNAME | provider DKIM selectors on `send.kindleletter.com` | values from Resend, SES, or Postmark |
+| TXT | `_dmarc.kindleletter.com` | `v=DMARC1; p=quarantine; rua=mailto:dmarc@kindleletter.com` |
+| MX | `in.kindleletter.com` | inbound provider for newsletters and saved mail |
+| TXT | `in.kindleletter.com` | SPF for the inbound provider |
 
 Each user gets `u-<id>@send.kindleletter.com`. They add that one address to Amazon's Approved Personal Document E-mail List.
 

@@ -17,6 +17,8 @@ export type Candidate = {
   topics: string[];
   embedding: number[];
   hnScore?: number;
+  hnComments?: number;
+  hnId?: number;
   saved?: boolean;
   pinned?: boolean;
   fullTextAllowed: boolean;

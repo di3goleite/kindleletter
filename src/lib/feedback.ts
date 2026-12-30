@@ -22,5 +22,9 @@ export async function applyFeedback(userId: string, editionId: string, articleId
   const delta = vote === "up" ? 0.25 : -0.35;
   const sourceWeights = { ...(user.sourceWeights ?? {}) };
   sourceWeights[article.source] = (sourceWeights[article.source] ?? 0) + delta;
-  await db.update(users).set({ sourceWeights }).where(eq(users.id, userId));
+  const topicWeights = { ...(user.topicWeights ?? {}) };
+  for (const topic of user.topics ?? []) {
+    topicWeights[topic] = (topicWeights[topic] ?? 0) + delta * 0.15;
+  }
+  await db.update(users).set({ sourceWeights, topicWeights }).where(eq(users.id, userId));
 }

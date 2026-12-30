@@ -20,9 +20,10 @@ import { saveEpub, epubKey } from "../storage";
 import { llmPick, summarizeArticle } from "../llm";
 import { fetchFeed, fetchHackerNews, hydrateCandidate, isFresh, searchHn } from "./collect";
 import { clusterStories } from "./cluster";
+import { filterCandidates, languageAllowed } from "./quality";
 import { addExploration, applyCaps, mmrSelect, scoreCandidate } from "./score";
 import { capByReadingBudget } from "./budget";
-import { embedText } from "./embed";
+import { cosine, embedText } from "./embed";
 import type { Candidate, InterestProfile, ScoredCandidate } from "./types";
 import { buildEpub, type EpubArticle } from "../epub/build";
 import { extractUrl } from "./extract";
@@ -36,11 +37,6 @@ function profileFor(user: User): InterestProfile {
     blockedSources: [],
     language: (user.language as InterestProfile["language"]) || "both",
   };
-}
-
-function languageOk(candidate: Candidate, language: string): boolean {
-  if (language === "both" || !candidate.language || candidate.language === "other") return true;
-  return candidate.language === language;
 }
 
 export async function collectForUser(user: User, now = new Date()): Promise<Candidate[]> {
@@ -104,7 +100,7 @@ export async function collectForUser(user: User, now = new Date()): Promise<Cand
     seen.add(item.url);
     const hydrated = await hydrateCandidate(item, true);
     if (!hydrated) continue;
-    if (!languageOk(hydrated, user.language)) continue;
+    if (!languageAllowed(hydrated, (user.language as "en" | "pt" | "both") || "both")) continue;
     candidates.push(hydrated);
     if (candidates.length >= 60) break;
   }
@@ -135,19 +131,29 @@ export async function collectForUser(user: User, now = new Date()): Promise<Cand
     }
   }
 
-  return candidates;
+  return filterCandidates(candidates, (user.language as "en" | "pt" | "both") || "both");
 }
 
 export async function rankCandidates(candidates: Candidate[], user: User, now = new Date()): Promise<ScoredCandidate[]> {
   const profile = profileFor(user);
-  const clusters = clusterStories(candidates);
+  const filtered = filterCandidates(candidates, profile.language);
+  const clusters = clusterStories(filtered);
   const representatives = clusters.map((cluster) => cluster.representative);
   const scored = representatives
     .map((candidate) => scoreCandidate(candidate, profile, now))
     .sort((a, b) => b.score - a.score);
-  const capped = applyCaps(scored, 4, 3);
+  const capped = applyCaps(scored, 2, 2);
   const diverse = mmrSelect(capped, 30);
-  return addExploration(diverse, scored, 2).slice(0, 32);
+  return applyCaps(addExploration(diverse, scored, 2), 2, 2).slice(0, 32);
+}
+
+export function dropNearDuplicates<T extends { embedding: number[] }>(items: T[], threshold = 0.8): T[] {
+  const kept: T[] = [];
+  for (const item of items) {
+    if (kept.some((existing) => cosine(existing.embedding, item.embedding) >= threshold)) continue;
+    kept.push(item);
+  }
+  return kept;
 }
 
 export async function buildEditionForUser(userId: string, options?: { test?: boolean; now?: Date }) {
@@ -170,7 +176,7 @@ export async function buildEditionForUser(userId: string, options?: { test?: boo
     if (ordered.length < 3) ordered = ranked;
   }
 
-  const picks = capByReadingBudget(ordered, options?.test ? 15 : user.readingMinutes);
+  const picks = capByReadingBudget(dropNearDuplicates(ordered), options?.test ? 15 : user.readingMinutes);
   if (picks.length === 0) {
     throw new Error("No stories available for this edition");
   }

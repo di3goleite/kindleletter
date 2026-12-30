@@ -2,12 +2,21 @@ import { cosine } from "./embed";
 import { jaccard, tokenize } from "./text";
 import type { Candidate, StoryCluster } from "./types";
 
+const EVENT_WORDS = new Set([
+  "hack", "hacker", "hackers", "breach", "stolen", "stole", "exfiltration", "leak", "outage", "launch", "released",
+]);
+
 export function sameStory(a: Candidate, b: Candidate): boolean {
-  const titleSim = jaccard(tokenize(a.title), tokenize(b.title));
+  const titleA = tokenize(a.title);
+  const titleB = tokenize(b.title);
+  const titleSim = jaccard(titleA, titleB);
   const bodySim = cosine(a.embedding, b.embedding);
   if (titleSim >= 0.55) return true;
   if (titleSim >= 0.35 && bodySim >= 0.72) return true;
-  if (bodySim >= 0.86) return true;
+  if (bodySim >= 0.8) return true;
+  const sharedEvent = titleA.some((token) => EVENT_WORDS.has(token) && titleB.includes(token));
+  const sharedNames = titleA.filter((token) => token.length > 4 && titleB.includes(token));
+  if (sharedEvent && sharedNames.length >= 1 && bodySim >= 0.45) return true;
   return false;
 }
 

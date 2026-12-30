@@ -20,6 +20,9 @@ export type FeedItem = {
   summary?: string;
   topics: string[];
   fullTextAllowed: boolean;
+  hnScore?: number;
+  hnComments?: number;
+  hnId?: number;
 };
 
 export async function fetchFeed(feedUrl: string, source: string, topics: string[], fullTextAllowed: boolean): Promise<FeedItem[]> {
@@ -59,18 +62,26 @@ export async function fetchHackerNews(limit = 30): Promise<FeedItem[]> {
       by?: string;
       time?: number;
       score?: number;
+      descendants?: number;
       type?: string;
+      text?: string;
+      kids?: number[];
     };
     if (item.type !== "story" || !item.title) continue;
+    const discussion = !item.url || /^ask hn:/i.test(item.title);
+    const summary = discussion ? await hnDiscussionText(item.text, item.kids ?? []) : item.title;
     items.push({
       title: item.title,
       url: item.url || `https://news.ycombinator.com/item?id=${id}`,
       source: "Hacker News",
       author: item.by,
       publishedAt: item.time ? new Date(item.time * 1000) : null,
-      summary: item.title,
+      summary,
       topics: ["tech", "startups"],
-      fullTextAllowed: false,
+      fullTextAllowed: discussion,
+      hnScore: item.score,
+      hnComments: item.descendants,
+      hnId: id,
     });
   }
   return items;
@@ -81,7 +92,15 @@ export async function searchHn(query: string): Promise<FeedItem[]> {
   const response = await fetch(url);
   if (!response.ok) return [];
   const data = (await response.json()) as {
-    hits: { title: string; url?: string; author?: string; created_at?: string; objectID: string; points?: number }[];
+    hits: {
+      title: string;
+      url?: string;
+      author?: string;
+      created_at?: string;
+      objectID: string;
+      points?: number;
+      num_comments?: number;
+    }[];
   };
   return data.hits.map((hit) => ({
     title: hit.title,
@@ -92,7 +111,31 @@ export async function searchHn(query: string): Promise<FeedItem[]> {
     summary: hit.title,
     topics: ["tech"],
     fullTextAllowed: false,
+    hnScore: hit.points,
+    hnComments: hit.num_comments,
+    hnId: Number(hit.objectID),
   }));
+}
+
+async function hnDiscussionText(body: string | undefined, kids: number[]): Promise<string> {
+  const parts: string[] = [];
+  if (body) parts.push(stripHtml(body));
+  for (const kid of kids.slice(0, 8)) {
+    try {
+      const response = await fetch(`https://hacker-news.firebaseio.com/v0/item/${kid}.json`);
+      if (!response.ok) continue;
+      const comment = (await response.json()) as { text?: string; deleted?: boolean; dead?: boolean };
+      if (comment.deleted || comment.dead || !comment.text) continue;
+      parts.push(stripHtml(comment.text));
+    } catch {
+      // skip a missing comment
+    }
+  }
+  return parts.join("\n\n");
+}
+
+function stripHtml(value: string): string {
+  return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export async function hydrateCandidate(item: FeedItem, extract: boolean): Promise<Candidate | null> {
@@ -101,7 +144,14 @@ export async function hydrateCandidate(item: FeedItem, extract: boolean): Promis
   let imageUrl: string | undefined;
   let author = item.author;
   let title = item.title;
-  if (extract) {
+  const discussion = item.source === "Hacker News" && item.fullTextAllowed && (item.summary?.length ?? 0) > 80;
+  if (discussion && item.summary) {
+    text = item.summary;
+    html = item.summary
+      .split(/\n{2,}/)
+      .map((part) => `<p>${part}</p>`)
+      .join("");
+  } else if (extract) {
     try {
       const extracted = await extractUrl(item.url);
       if (extracted) {
@@ -132,9 +182,12 @@ export async function hydrateCandidate(item: FeedItem, extract: boolean): Promis
     html,
     imageUrl,
     wordCount: wordCount(text),
-    language: detectLanguage(text),
+    language: detectLanguage(`${title}. ${text}`),
     topics: item.topics,
     embedding: embedText(`${title} ${text.slice(0, 2000)}`),
+    hnScore: item.hnScore,
+    hnComments: item.hnComments,
+    hnId: item.hnId,
     fullTextAllowed: item.fullTextAllowed,
   };
 }

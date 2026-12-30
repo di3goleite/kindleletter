@@ -126,8 +126,17 @@ ${bodyHtml}
     articleBodies.push(body);
   }
 
+  const totalMinutes = edition.articles.reduce((sum, article) => sum + article.minutes, 0);
+  let lastSection = "";
   const coverList = edition.articles
-    .map((article, index) => `<p class="toc-item"><span class="num">${index + 1}.</span> ${xmlEscape(article.title)} <span class="small">· ${xmlEscape(article.source)} · ${article.minutes} min</span></p>`)
+    .map((article, index) => {
+      const label =
+        article.section !== lastSection
+          ? `<p class="section-label">${xmlEscape(article.section)}</p>`
+          : "";
+      lastSection = article.section;
+      return `${label}<p class="toc-item"><span class="num">${index + 1}.</span> ${xmlEscape(article.title)}<br/><span class="small">${xmlEscape(article.source)} · ${article.minutes} min</span></p>`;
+    })
     .join("\n");
 
   const cover = `
@@ -135,10 +144,10 @@ ${bodyHtml}
   <p class="kicker">${xmlEscape(edition.editionName)}</p>
   <p class="edition-name">Kindle Letter</p>
   <p class="meta">${xmlEscape(edition.dateLabel)} · No. ${edition.editionNumber}${edition.readerName ? ` · ${xmlEscape(edition.readerName)}` : ""}</p>
+  <p class="meta">${edition.articles.length} ${edition.language === "pt" ? "histórias" : "stories"} · ~${totalMinutes} min</p>
 </div>
-<p>${edition.language === "pt" ? "Sua edição da manhã. Poucas histórias, bem escolhidas." : "Your morning edition. A few stories, well chosen."}</p>
+<p>${edition.language === "pt" ? "Poucas histórias, bem escolhidas." : "A few stories, well chosen."}</p>
 ${edition.weather ? `<p class="meta">${xmlEscape(edition.weather)}</p>` : ""}
-<hr class="rule"/>
 ${coverList}
 `;
   zip.file("OEBPS/cover.xhtml", xhtml(edition.title, cover, edition.language === "pt" ? "pt-BR" : "en"));

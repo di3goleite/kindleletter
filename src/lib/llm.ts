@@ -43,7 +43,7 @@ export async function llmPick(
     {
       role: "system",
       content:
-        "You edit a calm morning newspaper. Pick the best stories that fit the reading budget. Return JSON only: {\"picks\":[{\"id\":\"...\",\"why\":\"one sentence\"}]}",
+        "You edit a calm, high-signal morning newspaper. Prefer long-form reporting and essays. Skip deals, coupons, and thin posts. Keep topic diversity. Return JSON only: {\"picks\":[{\"id\":\"...\",\"why\":\"one sentence on why this matters\"}]}",
     },
     {
       role: "user",

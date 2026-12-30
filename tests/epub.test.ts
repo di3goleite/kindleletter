@@ -40,6 +40,10 @@ describe("EPUB builder", () => {
     expect(zip.file("OEBPS/cover.xhtml")).toBeTruthy();
     const opf = await zip.file("OEBPS/content.opf")?.async("string");
     expect(opf).toContain("Kindle Letter - 30 Dec 2026");
+    const cover = await zip.file("OEBPS/cover.xhtml")?.async("string");
+    expect(cover).toContain("No. 3");
+    expect(cover).toContain("~4 min");
+    expect(cover).toContain("section-label");
     const article = await zip.file("OEBPS/article-01.xhtml")?.async("string");
     expect(article).toContain("More like this");
     expect(article).toContain("Three takeaways");
