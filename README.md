@@ -44,7 +44,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Magic links are printed on the login screen while `EMAIL_MODE=console`. Demo login: `/api/auth/demo`.
+Open [http://localhost:3000](http://localhost:3000). While `EMAIL_MODE=console`, the sign-in link is printed in the server log. For a local demo login, set `DEMO_MODE=true` and open `/api/auth/demo` during `pnpm dev`.
 
 Generate a sample edition from public feeds:
 

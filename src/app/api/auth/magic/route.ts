@@ -5,8 +5,10 @@ import { env } from "@/lib/env";
 import { sendEmail } from "@/lib/email";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { newId } from "@/lib/ids";
+import { ensureRuntimeSecrets } from "@/lib/runtime-secrets";
 
 export async function POST(request: Request) {
+  await ensureRuntimeSecrets();
   const body = (await request.json()) as { email?: string; timezone?: string; locale?: string };
   const email = body.email?.trim().toLowerCase();
   if (!email || !email.includes("@")) {
@@ -38,8 +40,5 @@ export async function POST(request: Request) {
     text: `Open this link to sign in:\n${link}\n\nIt expires in 30 minutes.`,
   });
 
-  return Response.json({
-    ok: true,
-    demoLink: env.demoMode || env.emailMode === "console" ? link : undefined,
-  });
+  return Response.json({ ok: true });
 }

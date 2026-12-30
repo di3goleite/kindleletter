@@ -178,6 +178,12 @@ export const sentUrls = pgTable(
   (table) => [uniqueIndex("sent_urls_user_url").on(table.userId, table.url)],
 );
 
+export const appSecrets = pgTable("app_secrets", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const epubFiles = pgTable("epub_files", {
   key: text("key").primaryKey(),
   bytes: text("bytes").notNull(),

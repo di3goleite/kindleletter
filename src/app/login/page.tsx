@@ -1,5 +1,6 @@
 import { LoginForm } from "./LoginForm";
 import { getLocale } from "@/lib/locale";
+import { env } from "@/lib/env";
 import { t } from "@/lib/i18n";
 import Link from "next/link";
 
@@ -18,7 +19,7 @@ export default async function LoginPage({
       <p className="mt-2 text-[var(--ink-soft)]">
         {locale === "pt-BR" ? "Sem senha. Um link no e-mail e pronto." : "No password. A link in your email is enough."}
       </p>
-      <LoginForm locale={locale} demo={params.demo === "1"} copy={{ email: copy.email, sendLink: copy.sendLink, checkEmail: copy.checkEmail, demoLink: copy.demoLink }} />
+      <LoginForm locale={locale} demo={env.demoMode && params.demo === "1"} copy={{ email: copy.email, sendLink: copy.sendLink, checkEmail: copy.checkEmail, demoLink: copy.demoLink }} />
     </main>
   );
 }

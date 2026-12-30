@@ -7,7 +7,9 @@ import { env } from "@/lib/env";
 import { newId } from "@/lib/ids";
 
 export async function GET() {
-  if (!env.demoMode) redirect("/login");
+  if (!env.demoMode || process.env.NODE_ENV === "production" || process.env.CURSOR_APP_ID) {
+    redirect("/login");
+  }
   const email = "diego@kindleletter.local";
   let [user] = await db.select().from(users).where(eq(users.email, email));
   if (!user) {

@@ -163,6 +163,12 @@ CREATE TABLE IF NOT EXISTS sent_urls (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS sent_urls_user_url ON sent_urls (user_id, url);
 
+CREATE TABLE IF NOT EXISTS app_secrets (
+  name text PRIMARY KEY,
+  value text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS epub_files (
   key text PRIMARY KEY,
   bytes text NOT NULL,

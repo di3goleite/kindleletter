@@ -5,8 +5,10 @@ import { env } from "@/lib/env";
 import { isDue } from "@/lib/schedule";
 import { buildEditionForUser } from "@/lib/pipeline/run";
 import { deliverEdition } from "@/lib/deliver";
+import { ensureRuntimeSecrets } from "@/lib/runtime-secrets";
 
 export async function POST(request: Request) {
+  await ensureRuntimeSecrets();
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${env.cronSecret}`) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -4,8 +4,10 @@ import { db } from "@/lib/db";
 import { magicLinks, users } from "@/lib/db/schema";
 import { sha256 } from "@/lib/crypto";
 import { createSession } from "@/lib/auth";
+import { ensureRuntimeSecrets } from "@/lib/runtime-secrets";
 
 export async function GET(request: Request) {
+  await ensureRuntimeSecrets();
   const token = new URL(request.url).searchParams.get("token");
   if (!token) redirect("/login");
   const [link] = await db

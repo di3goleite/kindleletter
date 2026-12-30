@@ -10,6 +10,9 @@ export function randomToken(bytes = 32): string {
 }
 
 export function signPayload(payload: string): string {
+  if (!env.authSecret) {
+    throw new Error("AUTH_SECRET is not set");
+  }
   return createHmac("sha256", env.authSecret).update(payload).digest("base64url");
 }
 

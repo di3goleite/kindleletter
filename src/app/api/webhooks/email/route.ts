@@ -1,9 +1,16 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { deliveries, emailEvents, users } from "@/lib/db/schema";
+import { env } from "@/lib/env";
 import { newId } from "@/lib/ids";
+import { ensureRuntimeSecrets } from "@/lib/runtime-secrets";
 
 export async function POST(request: Request) {
+  await ensureRuntimeSecrets();
+  const auth = request.headers.get("authorization");
+  if (!env.cronSecret || auth !== `Bearer ${env.cronSecret}`) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const body = (await request.json()) as { type?: string; email?: string; to?: string; error?: string };
   const kind = body.type || "event";
   await db.insert(emailEvents).values({

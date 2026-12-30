@@ -36,21 +36,29 @@ export async function assertPublicHttpUrl(raw: string): Promise<URL> {
 }
 
 export async function safeFetch(raw: string, init?: RequestInit & { timeoutMs?: number }): Promise<Response> {
-  const url = await assertPublicHttpUrl(raw);
   const timeoutMs = init?.timeoutMs ?? 12000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, {
-      ...init,
-      redirect: "follow",
-      signal: controller.signal,
-      headers: {
-        "user-agent": "KindleLetter/1.0 (+https://kindleletter.com; personal newspaper)",
-        accept: "text/html,application/xhtml+xml,application/xml,application/rss+xml,application/atom+xml;q=0.9,*/*;q=0.8",
-        ...(init?.headers ?? {}),
-      },
-    });
+    let current = raw;
+    for (let hop = 0; hop < 5; hop += 1) {
+      const url = await assertPublicHttpUrl(current);
+      const response = await fetch(url, {
+        ...init,
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "user-agent": "KindleLetter/1.0 (+https://kindleletter.com; personal newspaper)",
+          accept: "text/html,application/xhtml+xml,application/xml,application/rss+xml,application/atom+xml;q=0.9,*/*;q=0.8",
+          ...(init?.headers ?? {}),
+        },
+      });
+      if (response.status < 300 || response.status >= 400) return response;
+      const location = response.headers.get("location");
+      if (!location) return response;
+      current = new URL(location, url).toString();
+    }
+    throw new Error("Too many redirects");
   } finally {
     clearTimeout(timer);
   }
